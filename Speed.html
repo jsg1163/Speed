@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>Speed Camera and Speed Limit Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--card2:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--red:#dc2626;--amber:#f59e0b;--green:#16a34a;--dark:#0b1220;--dark2:#162032}
+@media(prefers-color-scheme:dark){:root{--bg:#070b12;--card:#111827;--card2:#1a2436;--text:#f8fafc;--muted:#94a3b8;--line:#263244}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+button,select,input{ min-height:44px}
+.top{padding:16px 16px 0;max-width:980px;margin:0 auto}
+.pillrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pill{display:inline-flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:#94a3b8} .dot.on{background:#22c55e;box-shadow:0 0 0 5px #22c55e22} .dot.err{background:#ef4444}
+h1{font-family:Archivo,sans-serif;font-size:28px;line-height:.95;letter-spacing:-.02em;margin:14px 0 6px} h1 span{color:var(--red)}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;max-width:640px}
+.alert{display:none;margin:14px 0 0;background:#facc15;color:#111;border:3px solid #111;border-radius:14px;padding:14px 16px;align-items:center;gap:14px}
+.alert.show{display:flex} .camicon{width:52px;height:52px;background:#111;color:#facc15;display:grid;place-items:center;border-radius:10px;font-size:26px;flex-shrink:0}
+.alert b{font-size:18px} .alert p{margin:2px 0 0;font-size:13px;font-weight:600}
+.dash{max-width:980px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:1.35fr .85fr;gap:14px}
+.speedcard{background:var(--dark);color:white;border-radius:22px;padding:20px;position:relative;overflow:hidden}
+.speedcard.over{background:#450a0a;animation:flash .7s infinite alternate}
+@keyframes flash{from{box-shadow:0 0 0 0 #ef444400}to{box-shadow:0 0 0 6px #ef444466}}
+.label{font-size:11px;letter-spacing:.14em;font-weight:800;opacity:.7}
+.bignum{font-family:Archivo,sans-serif;font-size:clamp(92px,22vw,148px);line-height:.9;font-weight:900;letter-spacing:-.04em;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.bignum small{font-size:28px;letter-spacing:0}
+.status{margin-top:12px;display:inline-flex;padding:8px 12px;border-radius:999px;font-weight:800;font-size:13px;background:#22c55e;color:white} .status.over{background:#ef4444} .status.idle{background:#334155}
+.meta{margin-top:14px;display:flex;gap:16px;color:#cbd5e1;font-size:13px;flex-wrap:wrap}
+.limitcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;text-align:center}
+.roundel{width:168px;height:168px;margin:8px auto;border:16px solid var(--red);border-radius:50%;background:white;color:#111;display:grid;place-items:center}
+.roundel b{font-family:Archivo,sans-serif;font-size:72px;line-height:1} .roundel span{display:block;font-size:11px;letter-spacing:.12em;font-weight:800}
+.road{font-weight:700;margin-top:10px} .roadsub{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.4}
+.controls{max-width:980px;margin:14px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1;min-width:150px;border:0;border-radius:14px;padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer}
+.btn-primary{background:#dc2626;color:white} .btn-dark{background:var(--dark);color:white} .btn-light{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.stats{max-width:980px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px} .stat b{font-size:20px;display:block} .stat span{font-size:12px;color:var(--muted);font-weight:600}
+.grid{max-width:980px;margin:14px auto 0;padding:0 16px 28px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel h2{font-family:Archivo,sans-serif;font-size:18px;margin:0 0 10px} .panel p,.panel li{font-size:14px;line-height:1.6;color:var(--muted)} .panel ul{padding-left:18px;margin:8px 0}
+label{font-size:13px;font-weight:700;display:block;margin:14px 0 6px} select,input[type=range]{width:100%}
+.camitem{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px} .camitem:last-child{border:0}
+.badge{background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.demo{background:#fff7ed;border:1px dashed #fdba74}
+@media(prefers-color-scheme:dark){.demo{background:#1c1917}}
+input[type=range]{accent-color:#dc2626}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px} .quick button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:700;cursor:pointer}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+@media(max-width:700px){.dash{grid-template-columns:1fr} .grid{grid-template-columns:1fr} .stats{grid-template-columns:1fr 1fr} h1{font-size:32px} .roundel{width:148px;height:148px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="pillrow">
+    <span class="pill"><span class="dot" id="gpsDot"></span> <span id="gpsText">GPS not started</span></span>
+    <span class="pill">🇬🇧 UK • mph</span>
+    <span class="pill" id="clockPill">--:--</span>
+  </div>
+  <h1>Speed &amp; Camera <span>Detector</span></h1>
+  <p class="sub">Live GPS speed, the speed limit for the road you're on, spoken + beep warnings if you go over, and alerts for fixed speed cameras ahead. Built for use on a phone mount — big numbers, hands-free sound.</p>
+
+  <div class="alert" id="cameraAlert">
+    <div class="camicon">📷</div>
+    <div><b id="cameraTitle">Speed camera ahead — 320 yards</b><p id="cameraSub">Fixed camera • Limit 30 mph • Slow down now</p></div>
+  </div>
+</div>
+
+<div class="dash">
+  <section class="speedcard" id="speedCard">
+    <div class="label">YOUR SPEED • GPS</div>
+    <div class="bignum"><span id="speedVal">0</span><small> mph</small></div>
+    <div><span class="status idle" id="speedStatus">Tap Start to begin</span></div>
+    <div class="meta"><span>📍 <span id="coords">No location yet</span></span><span>Accuracy: <span id="acc">—</span></span><span>Heading: <span id="heading">—</span></span></div>
+  </section>
+
+  <section class="limitcard">
+    <div class="label" style="color:var(--muted)">CURRENT ROAD LIMIT</div>
+    <div class="roundel"><div><b id="limitVal">—</b><span>MPH LIMIT</span></div></div>
+    <div class="road" id="roadName">Waiting for location…</div>
+    <div class="roadsub" id="limitSource">Limit from OpenStreetMap road data where available. If a road has no tagged limit, the UK default for the road type is shown and marked as estimated.</div>
+  </section>
+</div>
+
+<div class="controls">
+  <button class="btn btn-primary" id="startBtn">▶ Start Tracking</button>
+  <button class="btn btn-dark" id="testBtn">🔊 Test Warning Sound</button>
+  <button class="btn btn-light" id="wakeBtn">☀️ Keep Screen On</button>
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="statDist">0.0 mi</b><span>Distance this trip</span></div>
+  <div class="stat"><b id="statMax">0 mph</b><span>Max speed</span></div>
+  <div class="stat"><b id="statCams">—</b><span>Cameras nearby (1 mile)</span></div>
+  <div class="stat"><b id="statOver">0</b><span>Overspeed warnings</span></div>
+</div>
+
+<div class="grid">
+  <section class="panel demo">
+    <h2>🧪 Try it now — Demo Drive</h2>
+    <p>No need to be moving. Drag the speed, change the limit, and trigger a camera to hear exactly what happens in the car.</p>
+    <label>Demo speed: <span id="demoSpeedLabel">34 mph</span></label>
+    <input type="range" id="demoSpeed" min="0" max="75" value="34">
+    <label>Demo limit</label>
+    <select id="demoLimit"><option>20</option><option selected>30</option><option>40</option><option>50</option><option>60</option><option>70</option></select>
+    <div class="quick">
+      <button id="demoGo">Use demo speed</button>
+      <button id="demoCam">Simulate camera ahead</button>
+      <button id="demoStop">Stop demo</button>
+    </div>
+    <p class="note">Demo overrides GPS speed until you stop it. Try 38 mph in a 30 limit — you'll get beeps + a voice warning.</p>
+  </section>
+
+  <section class="panel">
+    <h2>⚙️ Warning settings</h2>
+    <label>Warn me when I am over by</label>
+    <select id="tolerance"><option value="0">0 mph — at the limit</option><option value="2" selected>2 mph over</option><option value="3">3 mph over</option><option value="5">5 mph over</option></select>
+    <label>Warning style</label>
+    <select id="warnStyle"><option value="both" selected>Beeps + voice</option><option value="beep">Beeps only</option><option value="voice">Voice only</option></select>
+    <label>Camera warning distance</label>
+    <select id="camDist"><option value="250">250 yards</option><option value="400" selected>400 yards</option><option value="600">600 yards</option><option value="800">800 yards</option></select>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="voiceCam" checked style="width:22px;height:22px"> Speak camera warnings out loud</label>
+    <p class="note">Voice uses your phone's built-in speech. Keep volume up. First tap Start — browsers need a tap before they allow sound.</p>
+  </section>
+
+  <section class="panel">
+    <h2>📷 Fixed cameras near you</h2>
+    <div id="camList"><p>Start tracking to search for fixed cameras around you. Data comes live from OpenStreetMap — the same community database that tags Gatso, Truvelo and average-speed cameras across the UK.</p></div>
+    <p class="note">Average speed cameras (SPECS) work in zones — if you're in one, the alert stays on. Always obey the signed limit; databases can miss new or mobile cameras.</p>
+  </section>
+
+  <section class="panel">
+    <h2>📱 Use it on Android like an app</h2>
+    <ul>
+      <li><b>Add to Home screen:</b> Chrome menu ⋮ → Add to Home screen. It opens full-screen from your home screen.</li>
+      <li><b>Mount &amp; plug in:</b> GPS + screen-on uses battery — use a car charger.</li>
+      <li><b>Permissions:</b> Allow Location → Precise. Speed only works while this page is open in the foreground.</li>
+      <li><b>UK defaults if no data:</b> Built-up area 30 mph, single carriageway 60 mph, dual carriageway / motorway 70 mph (cars).</li>
+    </ul>
+    <h2 style="margin-top:18px">How warnings work</h2>
+    <ul>
+      <li><b>Over limit:</b> Red flash, repeated beeps, voice: “Slow down — speed limit 30.”</li>
+      <li><b>Camera ahead:</b> Yellow banner + chime before you reach it, not at it.</li>
+      <li><b>Approaching limit drop:</b> Limit sign updates as you change roads.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+let state={watch:null, speed:0, limit:null, hasLimit:false, tracking:false, demo:false, lastPos:null, lastTime:null, dist:0, max:0, overCount:0, lastWarn:0, lastCamWarn:0, cameras:[], camerasKnown:false, lastFetch:0, wake:null};
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function mph(ms){return ms==null?0:ms*2.23694}
+function hav(a,b,c,d){const R=6371000, p=Math.PI/180;const x=(c-a)*p, y=(d-b)*p;const s=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(s))}
+function beep(f=880,d=0.18,type='square',when=0){try{const ctx=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,ctx.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+when+d);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+when);o.stop(ctx.currentTime+when+d)}catch(e){}}
+function chime(kind){ if(kind==='over'){beep(980,.16,'square',0);beep(980,.16,'square',.22);beep(760,.22,'square',.44)} else if(kind==='cam'){beep(660,.15,'sine',0);beep(880,.15,'sine',.18);beep(1100,.2,'sine',.36)} else {beep(880,.15);beep(1174,.2,'sine',.18)}}
+function speak(txt){ if(!$('warnStyle').value.includes('voice') && txt.includes('Slow')) return; try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang='en-GB'; u.rate=1.02; speechSynthesis.speak(u)}catch(e){}}
+function speakAny(txt){ try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
+function updateUI(){
+  $('speedVal').textContent=Math.round(state.speed);
+  $('limitVal').textContent=state.hasLimit&&state.limit?state.limit:'—';
+  const tol=parseInt($('tolerance').value||'2'); const over=state.hasLimit&&state.limit && state.speed>state.limit+tol;
+  const st=$('speedStatus'), card=$('speedCard');
+  if(!state.tracking && !state.demo){st.textContent='Tap Start to begin';st.className='status idle'}
+  else if(!state.hasLimit){st.textContent='Finding road limit…';st.className='status idle'}
+  else if(over){st.textContent=`⚠️ OVER LIMIT — SLOW DOWN`;st.className='status over'} else {st.textContent='✓ Within limit';st.className='status'}
+  card.classList.toggle('over',!!over);
+  $('statDist').textContent=(state.dist/1609.34).toFixed(1)+' mi';
+  $('statMax').textContent=Math.round(state.max)+' mph';
+  $('statOver').textContent=state.overCount;
+  $('statCams').textContent=state.camerasKnown?state.cameras.length:'—';
+  if(over && Date.now()-state.lastWarn>3500){ state.lastWarn=Date.now(); state.overCount++; const style=$('warnStyle').value; if(style!=='voice') chime('over'); if(style!=='beep') speakAny(`Slow down. Speed limit ${state.limit} miles per hour.`); }
+}
+async function fetchRoad(lat,lon){
+  if(Date.now()-state.lastFetch<9000) return; state.lastFetch=Date.now();
+  // Road name via Nominatim
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18`);const j=await r.json(); const road=j.address?.road||j.display_name?.split(',')[0]||'Unknown road'; $('roadName').textContent=road;}catch(e){}
+  // Speed limit + cameras via Overpass
+  const q=`[out:json][timeout:10];(way(around:45,${lat},${lon})[highway];node(around:1600,${lat},${lon})[highway=speed_camera];);out body geom;`;
+  try{const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});const data=await res.json(); let best=null,bestDist=1e9;
+    (data.elements||[]).forEach(el=>{ if(el.type==='way'&&el.tags){ // approx distance using first geom point
+        if(el.geometry&&el.geometry.length){const d=hav(lat,lon,el.geometry[0].lat,el.geometry[0].lon); if(d<bestDist){bestDist=d;best=el}} }
+      if(el.type==='node'){ /* cameras handled below */ }});
+    // cameras
+    state.cameras=(data.elements||[]).filter(e=>e.type==='node').map(e=>({lat:e.lat,lon:e.lon,dist:hav(lat,lon,e.lat,e.lon),type:e.tags?.description||e.tags?.['camera:type']||'Fixed camera', max:e.tags?.maxspeed||''})).sort((a,b)=>a.dist-b.dist);
+    state.camerasKnown=true;
+    renderCams(lat,lon);
+    if(best&&best.tags.maxspeed){ let v=best.tags.maxspeed; let n=parseInt(v); if(!isNaN(n)){ if(v.includes('mph')||n<=70){state.limit=n; state.hasLimit=true;} $('limitSource').textContent=`Limit from OpenStreetMap for ${best.tags.name||'this road'}${best.tags.highway?' • '+best.tags.highway:''}. Updated just now.`; } }
+    else if(best){ // estimate by highway type
+      const hw=best.tags.highway; let est=30; if(hw==='motorway')est=70; else if(hw==='trunk'||hw==='primary')est=60; else if(hw==='residential'||hw==='living_street')est=20; state.limit=est; state.hasLimit=true; $('limitSource').textContent=`No tagged limit for this road — estimated UK default ${est} mph for ${hw||'this road type'}. Follow the signs you see.`;
+    }
+    updateUI(); checkCameras();
+  }catch(e){ $('limitSource').textContent='Could not load live road data — showing last known limit. Check your connection and follow road signs.'; }
+}
+function renderCams(){
+  const el=$('camList'); el.innerHTML=''; if(!state.cameras.length){const p=document.createElement('p');p.textContent='No fixed cameras found within about 1 mile of your current position in OpenStreetMap data.';el.appendChild(p);return}
+  state.cameras.slice(0,6).forEach(c=>{const row=document.createElement('div');row.className='camitem';const left=document.createElement('div');const b=document.createElement('b');b.textContent=c.type;const sub=document.createElement('div');sub.style.cssText='color:var(--muted);font-size:12px';sub.textContent=(c.max?'Camera limit '+c.max+' • ':'')+c.lat.toFixed(4)+', '+c.lon.toFixed(4);left.appendChild(b);left.appendChild(sub);const badge=document.createElement('span');badge.className='badge';badge.textContent=Math.round(c.dist*1.0936)+' yds';row.appendChild(left);row.appendChild(badge);el.appendChild(row);});
+}
+function checkCameras(){
+  if(!state.cameras.length) return; const nearest=state.cameras[0]; const warnYds=parseInt($('camDist').value); const yds=nearest.dist*1.0936;
+  if(yds<=warnYds){ $('cameraAlert').classList.add('show'); $('cameraTitle').textContent=`Speed camera ahead — ${Math.round(yds)} yards`; $('cameraSub').textContent=`Fixed camera • Limit ${state.limit} mph • Your speed ${Math.round(state.speed)} mph`;
+    if(Date.now()-state.lastCamWarn>15000){state.lastCamWarn=Date.now(); chime('cam'); if($('voiceCam').checked) speakAny(`Speed camera ahead. Limit ${state.limit}.`);} }
+  else $('cameraAlert').classList.remove('show');
+}
+function onPos(pos){
+  const {latitude:lat,longitude:lon,speed,accuracy,heading}=pos.coords;
+  $('coords').textContent=lat.toFixed(5)+', '+lon.toFixed(5); $('acc').textContent=accuracy?Math.round(accuracy)+' m':'—'; $('heading').textContent=heading!=null?Math.round(heading)+'°':'—';
+  $('gpsDot').className='dot on'; $('gpsText').textContent='GPS live';
+  if(state.lastPos && state.lastTime){ const d=hav(state.lastPos.lat,state.lastPos.lon,lat,lon); const dt=(Date.now()-state.lastTime)/1000; if(dt>0&&d>2){ state.dist+=d; if(speed==null) state.speed=(d/dt)*2.23694; } }
+  if(speed!=null) state.speed=mph(speed);
+  state.max=Math.max(state.max,state.speed); state.lastPos={lat,lon}; state.lastTime=Date.now();
+  if(!state.demo) updateUI(); fetchRoad(lat,lon);
+}
+function onErr(e){ $('gpsDot').className='dot err'; $('gpsText').textContent='GPS blocked — allow location'; $('roadName').textContent='Location permission needed'; }
+$('startBtn').onclick=()=>{
+  if(state.tracking){ navigator.geolocation.clearWatch(state.watch); state.tracking=false; $('startBtn').textContent='▶ Start Tracking'; $('gpsText').textContent='GPS paused'; $('gpsDot').className='dot'; updateUI(); return}
+  // unlock audio
+  try{window._ac=new (window.AudioContext||window.webkitAudioContext)(); window._ac.resume()}catch(e){}
+  if(!navigator.geolocation){ $('gpsText').textContent='GPS not supported — try Chrome'; $('gpsDot').className='dot err'; $('roadName').textContent='Geolocation not supported on this browser'; return}
+  state.watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:15000}); state.tracking=true; $('startBtn').textContent='⏸ Stop Tracking'; speakAny('Speed detector started.'); updateUI();
+};
+$('testBtn').onclick=()=>{ try{window._ac=new (window.AudioCont
